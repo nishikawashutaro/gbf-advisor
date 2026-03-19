@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
+  <title>GBF 簡易編成アドバイザー</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#121a2b;
+      --panel-2:#1a2438;
+      --line:#2a3857;
+      --text:#e8eefc;
+      --sub:#a9b6d3;
+      --accent:#6ee7b7;
+      --accent-2:#60a5fa;
+      --warn:#fbbf24;
+      --danger:#f87171;
+      --ok:#34d399;
+      --chip:#24314d;
+      --shadow:0 10px 30px rgba(0,0,0,.28);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+      background:linear-gradient(180deg,#0a1020 0%,#10182b 100%);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+      padding-bottom:calc(110px + env(safe-area-inset-bottom));
+    }
+    .wrap{
+      width:min(960px,100%);
+      margin:0 auto;
+      padding:16px 14px 28px;
+    }
+    .hero{
+      background:linear-gradient(135deg,#0f172a 0%,#17233b 100%);
+      border:1px solid var(--line);
+      border-radius:20px;
+      padding:18px 16px;
+      box-shadow:var(--shadow);
+      margin-bottom:16px;
+    }
+    .hero h1{
+      margin:0 0 8px;
+      font-size:24px;
+      line-height:1.25;
+    }
+    .hero p{
+      margin:0;
+      color:var(--sub);
+      font-size:14px;
+      line-height:1.7;
+    }
+    .section{
+      margin-top:14px;
+      background:rgba(18,26,43,.88);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+      box-shadow:var(--shadow);
+    }
+    .section h2{
+      margin:0 0 10px;
+      font-size:17px;
+      line-height:1.4;
+    }
+    .section .desc{
+      margin:-2px 0 12px;
+      color:var(--sub);
+      font-size:13px;
+      line-height:1.6;
+    }
+    .grid{
+      display:grid;
+      gap:10px;
+    }
+    .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .chips{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .btn, .chip, .option, .char-card, .job-card{
+      appearance:none;
+      border:1px solid var(--line);
+      background:var(--panel-2);
+      color:var(--text);
+      border-radius:14px;
+      padding:12px 10px;
+      cursor:pointer;
+      transition:.18s ease;
+      text-align:left;
+      font-size:14px;
+      min-height:50px;
+      user-select:none;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .btn:hover, .chip:hover, .option:hover, .char-card:hover, .job-card:hover{
+      transform:translateY(-1px);
+      border-color:#3a4f7a;
+    }
+    .btn.active, .chip.active, .option.active, .char-card.active, .job-card.active{
+      background:linear-gradient(180deg,rgba(96,165,250,.18),rgba(110,231,183,.12));
+      border-color:#69b6ff;
+      box-shadow:0 0 0 1px rgba(96,165,250,.25) inset;
+    }
+    .btn small, .option small, .char-card small, .job-card small{
+      display:block;
+      color:var(--sub);
+      margin-top:4px;
+      line-height:1.45;
+      font-size:12px;
+    }
+    .series-list, .boss-list, .build-list, .job-list{
+      display:grid;
+      gap:10px;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    .char-list{
+      display:grid;
+      gap:10px;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    .meta{
+      display:grid;
+      gap:10px;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    .card{
+      background:var(--panel-2);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+    }
+    .card h3{
+      margin:0 0 8px;
+      font-size:15px;
+    }
+    .card p, .card li, .card div{
+      font-size:14px;
+      line-height:1.65;
+      color:var(--text);
+    }
+    .muted{color:var(--sub)}
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:7px 10px;
+      border-radius:999px;
+      background:var(--chip);
+      border:1px solid var(--line);
+      font-size:12px;
+      color:var(--text);
+      margin:0 8px 8px 0;
+    }
+    .pill.good{background:rgba(52,211,153,.12); border-color:rgba(52,211,153,.35)}
+    .pill.warn{background:rgba(251,191,36,.12); border-color:rgba(251,191,36,.35)}
+    .pill.bad{background:rgba(248,113,113,.12); border-color:rgba(248,113,113,.35)}
+    .result-head{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      gap:10px;
+      align-items:flex-start;
+      margin-bottom:12px;
+    }
+    .meter{
+      min-width:220px;
+      background:var(--panel-2);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:12px;
+    }
+    .meter .label{
+      font-size:13px;
+      color:var(--sub);
+      margin-bottom:6px;
+    }
+    .meter .level{
+      font-size:22px;
+      font-weight:700;
+      margin-bottom:8px;
+    }
+    .meter .level.ok{color:var(--ok)}
+    .meter .level.mid{color:var(--warn)}
+    .meter .level.bad{color:var(--danger)}
+    .bar{
+      width:100%;
+      height:10px;
+      border-radius:999px;
+      overflow:hidden;
+      background:#0d1527;
+      border:1px solid var(--line);
+    }
+    .bar > span{
+      display:block;
+      height:100%;
+      border-radius:999px;
+      background:linear-gradient(90deg,#60a5fa 0%, #34d399 100%);
+      width:0%;
+    }
+    .score-num{
+      margin-top:7px;
+      font-size:13px;
+      color:var(--sub);
+    }
+    .list{
+      margin:0;
+      padding-left:18px;
+    }
+    .list li{margin:6px 0}
+    .inline-tags{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:8px;
+    }
+    .recommend-block{
+      display:grid;
+      gap:12px;
+      grid-template-columns:1fr 1fr;
+    }
+    .recommend-item{
+      background:var(--panel-2);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+    }
+    .recommend-item strong{
+      display:block;
+      margin-bottom:6px;
+      font-size:15px;
+    }
+    .sticky-actions{
+      position:fixed;
+      left:0;
+      right:0;
+      bottom:0;
+      z-index:50;
+      padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+      background:linear-gradient(180deg,rgba(11,18,32,0),rgba(11,18,32,.88) 25%,rgba(11,18,32,.98) 100%);
+      backdrop-filter:blur(8px);
+    }
+    .sticky-inner{
+      width:min(960px,100%);
+      margin:0 auto;
+      display:grid;
+      gap:10px;
+      grid-template-columns:1fr 1fr;
+    }
+    .action-primary{
+      background:linear-gradient(180deg,#60a5fa,#3b82f6);
+      color:#061120;
+      border:none;
+      font-weight:700;
+    }
+    .action-secondary{
+      background:#162239;
+      color:var(--text);
+    }
+    .empty{
+      color:var(--sub);
+      font-size:14px;
+      padding:10px 4px 0;
+    }
+    .divider{
+      height:1px;
+      background:var(--line);
+      margin:14px 0;
+    }
+    .subhead{
+      font-size:15px;
+      font-weight:700;
+      margin:0 0 8px;
+    }
+    .weapon-template{
+      display:grid;
+      gap:10px;
+      grid-template-columns:1fr 1fr;
+    }
+    @media (max-width: 780px){
+      .recommend-block,
+      .weapon-template{
+        grid-template-columns:1fr;
+      }
+    }
+    @media (max-width: 640px){
+      .series-list, .boss-list, .build-list, .job-list, .char-list, .meta{
+        grid-template-columns:1fr 1fr;
+      }
+      .hero h1{font-size:21px}
+      .section{padding:13px}
+      .btn, .option, .char-card, .job-card{min-height:54px}
+      .result-head{flex-direction:column}
+      .sticky-inner{grid-template-columns:1fr}
+    }
+    @media (max-width: 420px){
+      .wrap{padding:12px 10px 24px}
+      .series-list, .boss-list, .build-list, .job-list, .char-list, .meta{
+        grid-template-columns:1fr;
+      }
+      .hero p{font-size:13px}
+      .section h2{font-size:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>GBF 簡易編成アドバイザー</h1>
+      <p>
+        仮想敵を選び、所持キャラと主人公ジョブをタップで選ぶと、
+        攻略成功期待度・足りない要素・攻略可能最低ライン・武器テンプレ候補を表示します。
+        ゲーム連携なしの手動入力前提です。
+      </p>
+    </div>
+
+    <section class="section">
+      <h2>① 敵シリーズ</h2>
+      <div class="desc">シリーズを選ぶと、その下に対象の仮想敵が表示されます。</div>
+      <div id="seriesList" class="series-list"></div>
+    </section>
+
+    <section class="section">
+      <h2>② 仮想敵</h2>
+      <div class="desc">シリーズ選択後、対象シリーズの敵がタップで選べます。</div>
+      <div id="bossList" class="boss-list"></div>
+      <div id="bossEmpty" class="empty">まだ敵シリーズが選択されていません。</div>
+    </section>
+
+    <section class="section">
+      <h2>③ 編成タイプ</h2>
+      <div class="desc">マグナ寄りか神石寄りかで、最低ラインと武器テンプレを調整します。</div>
+      <div id="buildList" class="build-list"></div>
+    </section>
+
+    <section class="section">
+      <h2>④ おすすめキャラクター一覧</h2>
+      <div class="desc">仮想敵に対しておすすめ度が高いキャラ候補です。所持しているキャラをタップして選択してください。</div>
+      <div id="charList" class="char-list"></div>
+      <div id="charEmpty" class="empty">仮想敵を選択すると、おすすめキャラクター一覧が表示されます。</div>
+    </section>
+
+    <section class="section">
+      <h2>⑤ 主人公ジョブ</h2>
+      <div class="desc">所持キャラで足りない役割を主人公ジョブで補う想定です。</div>
+      <div id="jobList" class="job-list"></div>
+    </section>
+
+    <section class="section">
+      <h2>現在の選択状況</h2>
+      <div class="meta">
+        <div class="card">
+          <h3>仮想敵 / 編成タイプ</h3>
+          <div id="currentTarget" class="muted">未選択</div>
+        </div>
+        <div class="card">
+          <h3>所持キャラ / 主人公ジョブ</h3>
+          <div id="currentParty" class="muted">未選択</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="resultSection">
+      <h2>診断結果</h2>
+      <div class="desc">「診断する」を押すと、攻略成功期待度や不足要素を表示します。</div>
+      <div id="resultArea" class="empty">まだ診断していません。</div>
+    </section>
+  </div>
+
+  <div class="sticky-actions">
+    <div class="sticky-inner">
+      <button id="resetBtn" class="btn action-secondary">選択をリセット</button>
+      <button id="diagnoseBtn" class="btn action-primary">診断する</button>
+    </div>
+  </div>
+
+  <script>
+    const SERIES_MASTER = {
+      magna: {
+        label: "マグナHL",
+        note: "初心者〜中級者向け。比較的シンプルな対策が中心。",
+        bosses: ["ティアマトHL","コロッサスHL","リヴァイアサンHL","ユグドラシルHL","シュヴァリエHL","セレストHL"]
+      },
+      regalia: {
+        label: "レガリアHL",
+        note: "周回需要が高い。火力だけでなく事故回避も少し意識。",
+        bosses: ["シヴァ","エウロペ","ブローディア","グリームニル","メタトロン","アバター"]
+      },
+      sixdragon: {
+        label: "六竜HL",
+        note: "役割要求が濃く、フルオやソロ視点でも差が出やすい帯。",
+        bosses: ["ウィルナス","ワムデュス","ガレヲン","イーウィヤ","ル・オー","フェディエル"]
+      },
+      eniad: {
+        label: "エニアドHL",
+        note: "個別ギミックへの対策意識が重要。役割不足で事故りやすい。",
+        bosses: ["アトゥム","テフヌト","ベンヌ","ラー","ホルス","オシリス"]
+      }
+    };
+
+    const ROLE_LABELS = {
+      dps: "火力",
+      burst: "短期火力",
+      heal: "回復",
+      clear: "クリア",
+      dispel: "ディスペル",
+      delay: "スロウ/遅延",
+      guard: "耐久/かばう",
+      buff: "支援",
+      debuff: "弱体",
+      ougi: "奥義軸",
+      auto: "フルオ適性"
+    };
+
+    const BUILD_MASTER = {
+      magna: {
+        label: "マグナ編成",
+        note: "無課金〜中課金帯を意識。安定重視。",
+        scoreAdj: 0,
+        weaponBias: "マグナ加護 / 方陣主軸"
+      },
+      primal: {
+        label: "神石編成",
+        note: "リミ武器や高品質武器を想定。上限や安定感を伸ばしやすい。",
+        scoreAdj: 8,
+        weaponBias: "神石加護 / 通常主軸"
+      }
+    };
+
+    const JOB_MASTER = [
+      { id:"viking", name:"ヴァイキング", tags:["dps","burst"], desc:"短期火力を伸ばしやすい。" },
+      { id:"lumberjack", name:"ランバージャック", tags:["heal","buff","auto"], desc:"安定寄り。フルオとの相性も良い。" },
+      { id:"panakeia", name:"パナケイア", tags:["heal","guard","clear"], desc:"高難度寄りの安定役。" },
+      { id:"kengo", name:"剣豪", tags:["ougi","dps"], desc:"奥義軸寄り。" },
+      { id:"yamato", name:"ヤマト", tags:["debuff","delay"], desc:"弱体と一部対策役。" },
+      { id:"doctor", name:"ドクター", tags:["heal","clear"], desc:"回復補助が厚い。" },
+      { id:"risingforce", name:"ライジングフォース", tags:["ougi","buff"], desc:"奥義支援向き。" },
+      { id:"chaos", name:"カオスルーダー", tags:["debuff","dispel"], desc:"汎用弱体と対応力。" }
+    ];
+
+    const CHARACTER_MASTER = [
+      { id:"athena", name:"アテナ", tags:["guard","heal","auto"], desc:"被ダメ軽減と安定役。" },
+      { id:"percival", name:"パーシヴァル", tags:["dps","burst","debuff"], desc:"火力と弱体を両立。" },
+      { id:"satyr", name:"サテュロス", tags:["guard","heal","clear","auto"], desc:"耐久支援向き。" },
+      { id:"societte", name:"ソシエ", tags:["heal","buff","auto"], desc:"長期安定向き。" },
+      { id:"vajra", name:"ヴァジラ", tags:["ougi","delay","buff"], desc:"奥義支援と遅延。" },
+      { id:"katalina", name:"カタリナ", tags:["guard","clear","heal"], desc:"守り寄り。" },
+      { id:"lancelot", name:"ランスロット", tags:["dps","burst"], desc:"短中期火力。" },
+      { id:"cupitan", name:"クピタン", tags:["dps","debuff"], desc:"火力寄り。" },
+      { id:"europa", name:"エウロペ", tags:["heal","guard","auto"], desc:"安定枠。" },
+      { id:"sandalphon", name:"サンダルフォン", tags:["dps","dispel"], desc:"火力とディスペル。" },
+      { id:"narmaya", name:"ナルメア", tags:["dps","burst"], desc:"純火力寄り。" },
+      { id:"soriz", name:"ソリッズ", tags:["dps","auto"], desc:"継続火力向き。" },
+      { id:"alexiel", name:"ブローディア", tags:["guard","dispel","auto"], desc:"耐久とディスペル。" },
+      { id:"monika", name:"モニカ", tags:["dps","buff"], desc:"扱いやすい火力支援。" },
+      { id:"andira", name:"アンチラ", tags:["heal","buff","auto"], desc:"風の安定支援。" },
+      { id:"yurius", name:"ユリウス", tags:["debuff","dispel","delay"], desc:"対策役として優秀。" },
+      { id:"grimnir", name:"グリームニル", tags:["guard","dps"], desc:"耐久込みの火力。" },
+      { id:"lich", name:"リッチ", tags:["dps","debuff","auto"], desc:"継続火力と安定感。" },
+      { id:"fediel", name:"フェディエル", tags:["dps","debuff"], desc:"火力と圧力。" },
+      { id:"vikala", name:"ビカラ", tags:["buff","debuff","auto"], desc:"長期支援。" },
+      { id:"vira", name:"ヴィーラ", tags:["guard","clear"], desc:"守り向き。" },
+      { id:"halluel", name:"ハールート・マールート", tags:["dps","burst","dispel"], desc:"火力と対応力。" },
+      { id:"jeanne", name:"ジャンヌダルク", tags:["dps","buff"], desc:"光の火力支援。" },
+      { id:"fif", name:"フュンフ", tags:["heal","clear","auto"], desc:"回復特化。" }
+    ];
+
+    const BOSS_MASTER = {
+      "ティアマトHL": {
+        series:"magna", enemyElement:"風", playerElement:"火", style:"短〜中期", difficulty:"入門HL",
+        priority:["dps","dispel"], optional:["heal"], accident:["特殊に合わせる耐久不足","ディスペル不足による長引き"],
+        jobTrend:["ヴァイキング","ランバージャック"], notes:"火力優先でも進めやすい。最低限のディスペルがあると快適。",
+        recChar:["athena","percival","satyr","societte","sandalphon","narmaya"]
+      },
+      "コロッサスHL": {
+        series:"magna", enemyElement:"火", playerElement:"水", style:"短〜中期", difficulty:"入門HL",
+        priority:["dps","heal"], optional:["clear"], accident:["連続被弾による崩れ","回復不足で押し切られる"],
+        jobTrend:["ランバージャック","パナケイア"], notes:"安定寄りなら回復1枚あると楽。",
+        recChar:["vajra","katalina","lancelot","europa","societte","cupitan"]
+      },
+      "リヴァイアサンHL": {
+        series:"magna", enemyElement:"水", playerElement:"土", style:"中期", difficulty:"入門HL",
+        priority:["dps","guard"], optional:["dispel"], accident:["耐久不足で事故","火力不足で長期化"],
+        jobTrend:["ヴァイキング","パナケイア"], notes:"耐久を1枚足すと安定しやすい。",
+        recChar:["alexiel","narmaya","soriz","monika","satyr","yurius"]
+      },
+      "ユグドラシルHL": {
+        series:"magna", enemyElement:"土", playerElement:"風", style:"中期", difficulty:"入門HL",
+        priority:["dps","heal"], optional:["debuff"], accident:["長引いて事故","弱体不足で手数が通りにくい"],
+        jobTrend:["ヴァイキング","ランバージャック"], notes:"回復か防御のどちらかは欲しい。",
+        recChar:["andira","yurius","grimnir","monika","sandalphon","cupitan"]
+      },
+      "シュヴァリエHL": {
+        series:"magna", enemyElement:"光", playerElement:"闇", style:"中期", difficulty:"入門HL",
+        priority:["dispel","dps"], optional:["heal"], accident:["強化消去不足","押し負け"],
+        jobTrend:["カオスルーダー","ヴァイキング"], notes:"ディスペルがあると大幅に楽。",
+        recChar:["lich","fediel","vikala","vira","halluel","fif"]
+      },
+      "セレストHL": {
+        series:"magna", enemyElement:"闇", playerElement:"光", style:"中期", difficulty:"入門HL",
+        priority:["clear","heal","dps"], optional:["buff"], accident:["弱体放置で崩壊","回復不足"],
+        jobTrend:["パナケイア","ランバージャック"], notes:"クリア役の価値が高め。",
+        recChar:["jeanne","fif","sandalphon","halluel","katalina","societte"]
+      },
+
+      "シヴァ": {
+        series:"regalia", enemyElement:"火", playerElement:"水", style:"中期", difficulty:"中級",
+        priority:["heal","dps","guard"], optional:["clear"], accident:["被ダメ上振れ","回復不足"],
+        jobTrend:["パナケイア","ランバージャック"], notes:"ソロ寄りなら守りを削りすぎない方がよい。",
+        recChar:["vajra","katalina","europa","lancelot","societte","cupitan"]
+      },
+      "エウロペ": {
+        series:"regalia", enemyElement:"水", playerElement:"土", style:"中期", difficulty:"中級",
+        priority:["dps","dispel"], optional:["guard"], accident:["強化放置","火力不足で長期化"],
+        jobTrend:["ヴァイキング","カオスルーダー"], notes:"ディスペル役がいると安定。",
+        recChar:["alexiel","narmaya","soriz","monika","yurius","satyr"]
+      },
+      "ブローディア": {
+        series:"regalia", enemyElement:"土", playerElement:"風", style:"中期", difficulty:"中級",
+        priority:["dispel","heal","dps"], optional:["debuff"], accident:["守りを剥がせず停滞","回復不足"],
+        jobTrend:["カオスルーダー","ランバージャック"], notes:"火力だけで押すより対応役が欲しい。",
+        recChar:["andira","yurius","grimnir","monika","societte","cupitan"]
+      },
+      "グリームニル": {
+        series:"regalia", enemyElement:"風", playerElement:"火", style:"中期", difficulty:"中級",
+        priority:["dps","dispel"], optional:["heal"], accident:["押し切れず事故","強化対応不足"],
+        jobTrend:["ヴァイキング","ランバージャック"], notes:"火力寄せでも可。",
+        recChar:["athena","percival","satyr","societte","narmaya","sandalphon"]
+      },
+      "メタトロン": {
+        series:"regalia", enemyElement:"光", playerElement:"闇", style:"中〜長期", difficulty:"中級",
+        priority:["dispel","guard","dps"], optional:["heal"], accident:["被ダメ事故","強化対応不足"],
+        jobTrend:["パナケイア","カオスルーダー"], notes:"守りとディスペルの両立を意識。",
+        recChar:["lich","fediel","vikala","vira","halluel","fif"]
+      },
+      "アバター": {
+        series:"regalia", enemyElement:"闇", playerElement:"光", style:"中〜長期", difficulty:"中級",
+        priority:["clear","heal","dps"], optional:["buff"], accident:["弱体管理不足","耐久不足"],
+        jobTrend:["パナケイア","ランバージャック"], notes:"回復クリアがあると安心。",
+        recChar:["jeanne","fif","halluel","sandalphon","societte","katalina"]
+      },
+
+      "ウィルナス": {
+        series:"sixdragon", enemyElement:"火", playerElement:"水", style:"中〜長期", difficulty:"六竜",
+        priority:["heal","guard","dispel"], optional:["delay"], accident:["被ダメ急増","強化対応不足","回復不足"],
+        jobTrend:["パナケイア","ランバージャック"], notes:"耐久寄せが無難。火力だけでは事故りやすい。",
+        recChar:["vajra","europa","katalina","societte","lancelot","cupitan"]
+      },
+      "ワムデュス": {
+        series:"sixdragon", enemyElement:"水", playerElement:"土", style:"中〜長期", difficulty:"六竜",
+        priority:["delay","guard","heal"], optional:["dispel"], accident:["特殊頻度による崩れ","遅延不足"],
+        jobTrend:["ヤマト","パナケイア"], notes:"遅延や耐久が刺さる。",
+        recChar:["alexiel","satyr","narmaya","soriz","monika","yurius"]
+      },
+      "ガレヲン": {
+        series:"sixdragon", enemyElement:"土", playerElement:"風", style:"中〜長期", difficulty:"六竜",
+        priority:["dispel","guard","heal"], optional:["debuff"], accident:["耐久不足","強化放置","長期戦の崩れ"],
+        jobTrend:["パナケイア","カオスルーダー"], notes:"ディスペルと耐久を両立したい。",
+        recChar:["andira","yurius","grimnir","monika","societte","cupitan"]
+      },
+      "イーウィヤ": {
+        series:"sixdragon", enemyElement:"風", playerElement:"火", style:"中期", difficulty:"六竜",
+        priority:["delay","dps","heal"], optional:["guard"], accident:["行動回数増で事故","遅延不足"],
+        jobTrend:["ヤマト","ランバージャック"], notes:"遅延や安定役がいると事故が減る。",
+        recChar:["athena","percival","satyr","societte","narmaya","sandalphon"]
+      },
+      "ル・オー": {
+        series:"sixdragon", enemyElement:"光", playerElement:"闇", style:"中〜長期", difficulty:"六竜",
+        priority:["dispel","delay","guard"], optional:["heal"], accident:["強化消去不足","対応遅れ"],
+        jobTrend:["カオスルーダー","パナケイア"], notes:"対策役の密度が重要。",
+        recChar:["lich","fediel","vikala","vira","halluel","fif"]
+      },
+      "フェディエル": {
+        series:"sixdragon", enemyElement:"闇", playerElement:"光", style:"中〜長期", difficulty:"六竜",
+        priority:["clear","heal","guard"], optional:["dps"], accident:["弱体管理不足","継続ダメで崩壊"],
+        jobTrend:["パナケイア","ランバージャック"], notes:"クリア・回復の価値が高い。",
+        recChar:["jeanne","fif","halluel","sandalphon","katalina","societte"]
+      },
+
+      "アトゥム": {
+        series:"eniad", enemyElement:"火", playerElement:"水", style:"中〜長期", difficulty:"エニアド",
+        priority:["dispel","heal","guard"], optional:["delay"], accident:["対応不足で被ダメ増","回復不足"],
+        jobTrend:["パナケイア","ランバージャック"], notes:"安定寄せ推奨。",
+        recChar:["vajra","europa","katalina","societte","lancelot","cupitan"]
+      },
+      "テフヌト": {
+        series:"eniad", enemyElement:"水", playerElement:"土", style:"中期", difficulty:"エニアド",
+        priority:["delay","heal","dps"], optional:["guard"], accident:["特殊の頻度で崩れる","遅延不足"],
+        jobTrend:["ヤマト","ランバージャック"], notes:"遅延と回復を両立したい。",
+        recChar:["alexiel","satyr","narmaya","soriz","monika","yurius"]
+      },
+      "ベンヌ": {
+        series:"eniad", enemyElement:"風", playerElement:"火", style:"中期", difficulty:"エニアド",
+        priority:["dps","dispel"], optional:["heal"], accident:["押し切れず事故","対応不足"],
+        jobTrend:["ヴァイキング","カオスルーダー"], notes:"火力だけでなくディスペル1枚は欲しい。",
+        recChar:["athena","percival","satyr","societte","narmaya","sandalphon"]
+      },
+      "ラー": {
+        series:"eniad", enemyElement:"光", playerElement:"闇", style:"中〜長期", difficulty:"エニアド",
+        priority:["dispel","guard","heal"], optional:["debuff"], accident:["強化放置","耐久不足"],
+        jobTrend:["パナケイア","カオスルーダー"], notes:"守りとディスペルを優先。",
+        recChar:["lich","fediel","vikala","vira","halluel","fif"]
+      },
+      "ホルス": {
+        series:"eniad", enemyElement:"土", playerElement:"風", style:"中〜長期", difficulty:"エニアド",
+        priority:["dispel","delay","heal"], optional:["dps"], accident:["対応役不足","長期化による事故"],
+        jobTrend:["ヤマト","カオスルーダー"], notes:"対策役優先。",
+        recChar:["andira","yurius","grimnir","monika","societte","cupitan"]
+      },
+      "オシリス": {
+        series:"eniad", enemyElement:"闇", playerElement:"光", style:"中〜長期", difficulty:"エニアド",
+        priority:["clear","heal","guard"], optional:["dps"], accident:["弱体管理不足","回復不足"],
+        jobTrend:["パナケイア","ランバージャック"], notes:"クリア・回復を厚めに。",
+        recChar:["jeanne","fif","halluel","sandalphon","katalina","societte"]
+      }
+    };
+
+    let state = {
+      selectedSeries: null,
+      selectedBoss: null,
+      buildType: "magna",
+      selectedChars: [],
+      selectedJob: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function init() {
+      renderSeries();
+      renderBuilds();
+      renderJobs();
+      renderBosses();
+      renderCharacters();
+      bindActions();
+      refreshCurrentState();
+    }
+
+    function bindActions() {
+      $("diagnoseBtn").addEventListener("click", diagnose);
+      $("resetBtn").addEventListener("click", resetAll);
+    }
+
+    function resetAll() {
+      state = {
+        selectedSeries: null,
+        selectedBoss: null,
+        buildType: "magna",
+        selectedChars: [],
+        selectedJob: null
+      };
+      renderSeries();
+      renderBuilds();
+      renderJobs();
+      renderBosses();
+      renderCharacters();
+      $("resultArea").innerHTML = '<div class="empty">まだ診断していません。</div>';
+      refreshCurrentState();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderSeries() {
+      const el = $("seriesList");
+      el.innerHTML = "";
+      Object.entries(SERIES_MASTER).forEach(([key, value]) => {
+        const btn = document.createElement("button");
+        btn.className = "option" + (state.selectedSeries === key ? " active" : "");
+        btn.innerHTML = `<strong>${value.label}</strong><small>${value.note}</small>`;
+        btn.addEventListener("click", () => {
+          state.selectedSeries = key;
+          state.selectedBoss = null;
+          state.selectedChars = [];
+          renderSeries();
+          renderBosses();
+          renderCharacters();
+          refreshCurrentState();
+          $("resultArea").innerHTML = '<div class="empty">仮想敵が切り替わったため、再診断してください。</div>';
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderBosses() {
+      const el = $("bossList");
+      const empty = $("bossEmpty");
+      el.innerHTML = "";
+
+      if (!state.selectedSeries) {
+        empty.style.display = "block";
+        return;
+      }
+
+      empty.style.display = "none";
+      const bosses = SERIES_MASTER[state.selectedSeries].bosses;
+
+      bosses.forEach((bossName) => {
+        const boss = BOSS_MASTER[bossName];
+        const btn = document.createElement("button");
+        btn.className = "option" + (state.selectedBoss === bossName ? " active" : "");
+        btn.innerHTML = `
+          <strong>${bossName}</strong>
+          <small>${boss.enemyElement}属性 / 有利想定:${boss.playerElement} / ${boss.style}</small>
+        `;
+        btn.addEventListener("click", () => {
+          state.selectedBoss = bossName;
+          state.selectedChars = [];
+          renderBosses();
+          renderCharacters();
+          refreshCurrentState();
+          $("resultArea").innerHTML = '<div class="empty">仮想敵を選択しました。必要ならキャラ・ジョブを選んで診断してください。</div>';
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderBuilds() {
+      const el = $("buildList");
+      el.innerHTML = "";
+      Object.entries(BUILD_MASTER).forEach(([key, value]) => {
+        const btn = document.createElement("button");
+        btn.className = "option" + (state.buildType === key ? " active" : "");
+        btn.innerHTML = `<strong>${value.label}</strong><small>${value.note}</small>`;
+        btn.addEventListener("click", () => {
+          state.buildType = key;
+          renderBuilds();
+          refreshCurrentState();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderJobs() {
+      const el = $("jobList");
+      el.innerHTML = "";
+      JOB_MASTER.forEach((job) => {
+        const btn = document.createElement("button");
+        btn.className = "job-card" + (state.selectedJob === job.id ? " active" : "");
+        btn.innerHTML = `<strong>${job.name}</strong><small>${job.desc}</small>`;
+        btn.addEventListener("click", () => {
+          state.selectedJob = state.selectedJob === job.id ? null : job.id;
+          renderJobs();
+          refreshCurrentState();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderCharacters() {
+      const el = $("charList");
+      const empty = $("charEmpty");
+      el.innerHTML = "";
+
+      if (!state.selectedBoss) {
+        empty.style.display = "block";
+        return;
+      }
+
+      empty.style.display = "none";
+      const boss = BOSS_MASTER[state.selectedBoss];
+      const recommendedIds = boss.recChar;
+      const recommendedChars = recommendedIds
+        .map(id => CHARACTER_MASTER.find(c => c.id === id))
+        .filter(Boolean);
+
+      recommendedChars.forEach((char) => {
+        const isActive = state.selectedChars.includes(char.id);
+        const tags = char.tags.map(t => ROLE_LABELS[t] || t).slice(0,3).join(" / ");
+        const card = document.createElement("button");
+        card.className = "char-card" + (isActive ? " active" : "");
+        card.innerHTML = `<strong>${char.name}</strong><small>${tags}</small><small>${char.desc}</small>`;
+        card.addEventListener("click", () => {
+          toggleChar(char.id);
+        });
+        el.appendChild(card);
+      });
+    }
+
+    function toggleChar(id) {
+      if (state.selectedChars.includes(id)) {
+        state.selectedChars = state.selectedChars.filter(v => v !== id);
+      } else {
+        state.selectedChars.push(id);
+      }
+      renderCharacters();
+      refreshCurrentState();
+    }
+
+    function refreshCurrentState() {
+      const targetText = state.selectedBoss
+        ? `${SERIES_MASTER[state.selectedSeries].label} / ${state.selectedBoss} / ${BUILD_MASTER[state.buildType].label}`
+        : `未選択 / ${BUILD_MASTER[state.buildType].label}`;
+
+      $("currentTarget").textContent = targetText;
+
+      const selectedCharNames = state.selectedChars
+        .map(id => CHARACTER_MASTER.find(c => c.id === id)?.name)
+        .filter(Boolean);
+
+      const jobName = JOB_MASTER.find(j => j.id === state.selectedJob)?.name || "未選択";
+
+      $("currentParty").textContent =
+        `${selectedCharNames.length ? selectedCharNames.join("、") : "キャラ未選択"} / 主人公: ${jobName}`;
+    }
+
+    function diagnose() {
+      if (!state.selectedBoss) {
+        $("resultArea").innerHTML = '<div class="empty">先に仮想敵を選択してください。</div>';
+        $("resultSection").scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+
+      const boss = BOSS_MASTER[state.selectedBoss];
+      const selectedChars = state.selectedChars
+        .map(id => CHARACTER_MASTER.find(c => c.id === id))
+        .filter(Boolean);
+      const selectedJob = JOB_MASTER.find(j => j.id === state.selectedJob) || null;
+
+      const roleCoverage = {};
+      boss.priority.forEach(role => roleCoverage[role] = false);
+      boss.optional.forEach(role => {
+        if (!(role in roleCoverage)) roleCoverage[role] = false;
+      });
+
+      let score = 20;
+      const matchedPriority = [];
+      const matchedOptional = [];
+
+      selectedChars.forEach(char => {
+        char.tags.forEach(tag => {
+          if (boss.priority.includes(tag)) {
+            roleCoverage[tag] = true;
+          }
+          if (boss.optional.includes(tag)) {
+            roleCoverage[tag] = true;
+          }
+        });
+      });
+
+      if (selectedJob) {
+        selectedJob.tags.forEach(tag => {
+          if (boss.priority.includes(tag)) {
+            roleCoverage[tag] = true;
+          }
+          if (boss.optional.includes(tag)) {
+            roleCoverage[tag] = true;
+          }
+        });
+      }
+
+      boss.priority.forEach(role => {
+        if (roleCoverage[role]) {
+          score += 16;
+          matchedPriority.push(role);
+        }
+      });
+
+      boss.optional.forEach(role => {
+        if (roleCoverage[role]) {
+          score += 7;
+          matchedOptional.push(role);
+        }
+      });
+
+      if (state.selectedChars.length >= 3) score += 8;
+      if (selectedJob) score += 6;
+      score += BUILD_MASTER[state.buildType].scoreAdj;
+
+      if (boss.series === "magna") score += 6;
+      if (boss.series === "regalia") score += 2;
+      if (boss.series === "sixdragon") score -= 4;
+      if (boss.series === "eniad") score -= 2;
+
+      if (state.selectedChars.length === 0) score -= 15;
+      if (!selectedJob) score -= 8;
+
+      score = Math.max(0, Math.min(100, score));
+
+      const meter = getMeter(score);
+      const missingRoles = boss.priority.filter(role => !roleCoverage[role]);
+      const weakPoints = buildWeakPoints(missingRoles, selectedJob, selectedChars, boss);
+      const weaponCounts = buildWeaponCounts(boss, state.buildType, missingRoles, score);
+      const minimumLine = buildMinimumLine(boss, state.buildType, missingRoles, score);
+      const weaponTemplates = buildWeaponTemplates(boss, state.buildType, score, missingRoles);
+
+      const recommendedJobsText = boss.jobTrend.map(name => `<span class="pill">${name}</span>`).join("");
+
+      $("resultArea").innerHTML = `
+        <div class="result-head">
+          <div>
+            <div class="pill">${SERIES_MASTER[boss.series].label}</div>
+            <div class="pill">${state.selectedBoss}</div>
+            <div class="pill">${BUILD_MASTER[state.buildType].label}</div>
+            <div class="inline-tags">
+              <span class="pill">${boss.enemyElement}属性</span>
+              <span class="pill">${boss.playerElement}有利想定</span>
+              <span class="pill">${boss.style}</span>
+              <span class="pill">${boss.difficulty}</span>
+            </div>
+          </div>
+
+          <div class="meter">
+            <div class="label">攻略成功期待度メーター</div>
+            <div class="level ${meter.className}">${meter.label}</div>
+            <div class="bar"><span style="width:${score}%"></span></div>
+            <div class="score-num">攻略可能スコア: ${score} / 100</div>
+          </div>
+        </div>
+
+        <div class="recommend-block">
+          <div class="recommend-item">
+            <strong>この敵で特に欲しい役割</strong>
+            <div>${boss.priority.map(role => `<span class="pill good">${ROLE_LABELS[role] || role}</span>`).join("")}</div>
+            ${boss.optional.length ? `<div style="margin-top:8px" class="muted">あると楽: ${boss.optional.map(role => ROLE_LABELS[role] || role).join(" / ")}</div>` : ""}
+          </div>
+
+          <div class="recommend-item">
+            <strong>向きやすい主人公ジョブ傾向</strong>
+            <div>${recommendedJobsText}</div>
+            <div class="muted" style="margin-top:8px">${boss.notes}</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="subhead">足りない要素の具体表示</div>
+        ${weakPoints}
+
+        <div class="divider"></div>
+
+        <div class="subhead">事故要因</div>
+        <ul class="list">
+          ${boss.accident.map(item => `<li>${item}</li>`).join("")}
+        </ul>
+
+        <div class="divider"></div>
+
+        <div class="subhead">攻略可能最低ライン</div>
+        ${minimumLine}
+
+        <div class="divider"></div>
+
+        <div class="subhead">武器本数の目安</div>
+        ${weaponCounts}
+
+        <div class="divider"></div>
+
+        <div class="subhead">具体武器名ベースのテンプレ候補</div>
+        ${weaponTemplates}
+      `;
+
+      $("resultSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function getMeter(score) {
+      if (score >= 78) return { label:"◎ 安定ソロ可能", className:"ok" };
+      if (score >= 58) return { label:"○ 攻略可能圏", className:"mid" };
+      if (score >= 38) return { label:"△ 運次第", className:"mid" };
+      return { label:"× 厳しい", className:"bad" };
+    }
+
+    function buildWeakPoints(missingRoles, selectedJob, selectedChars, boss) {
+      const items = [];
+
+      if (!selectedJob) {
+        items.push("主人公ジョブ未選択。足りない役割をジョブで補えていません。");
+      }
+
+      if (selectedChars.length < 3) {
+        items.push("選択キャラ数が少なめです。主力3人分は仮決めした方が診断精度が上がります。");
+      }
+
+      missingRoles.forEach(role => {
+        const label = ROLE_LABELS[role] || role;
+        if (role === "dispel") items.push(`${label}不足。強化対応が遅れると事故要因になります。`);
+        else if (role === "heal") items.push(`${label}不足。継戦能力が低く、長期戦で崩れやすいです。`);
+        else if (role === "clear") items.push(`${label}不足。弱体管理が苦しくなる可能性があります。`);
+        else if (role === "delay") items.push(`${label}不足。特殊技の頻度を落としにくいです。`);
+        else if (role === "guard") items.push(`${label}不足。高難度帯では耐久不足が目立ちやすいです。`);
+        else if (role === "dps") items.push(`${label}不足。火力不足で長期化し、事故率が上がります。`);
+        else items.push(`${label}不足。対策の厚みが足りません。`);
+      });
+
+      if (!items.length) {
+        items.push("大きな不足は見当たりません。残りは武器と召喚石の水準で安定感が変わります。");
+      }
+
+      return `<ul class="list">${items.map(t => `<li>${t}</li>`).join("")}</ul>`;
+    }
+
+    function buildMinimumLine(boss, buildType, missingRoles, score) {
+      const hpBase = boss.series === "magna" ? "2.5〜3.5万" :
+                     boss.series === "regalia" ? "3.5〜4.5万" :
+                     boss.series === "eniad" ? "4.5〜5.5万" : "5〜6.5万";
+      const summon = buildType === "magna"
+        ? "マグナ加護主軸。最低限のサブ加護・与ダメ石があると安定。"
+        : "神石加護主軸。通常軸で火力を出しつつ、防御や上限も確保。";
+
+      const roleNeed = [];
+      roleNeed.push(`HP目安: ${hpBase}`);
+      roleNeed.push(`優先役割: ${boss.priority.map(r => ROLE_LABELS[r] || r).join(" / ")}`);
+      if (missingRoles.length) roleNeed.push(`現状不足: ${missingRoles.map(r => ROLE_LABELS[r] || r).join(" / ")}`);
+      else roleNeed.push("現状不足: 主要役割は概ね充足");
+
+      if (score < 40) roleNeed.push("現段階ではソロ攻略最低ライン未満寄り。まず役割補完を優先。");
+      else if (score < 60) roleNeed.push("最低ライン付近。武器と召喚石で押し上げたい段階。");
+      else roleNeed.push("最低ライン到達圏。武器精度次第で実戦投入しやすい。");
+
+      return `
+        <div class="card">
+          <ul class="list">
+            ${roleNeed.map(v => `<li>${v}</li>`).join("")}
+          </ul>
+          <div class="muted" style="margin-top:8px">召喚石の方向性: ${summon}</div>
+        </div>
+      `;
+    }
+
+    function buildWeaponCounts(boss, buildType, missingRoles, score) {
+      let atk = "火力武器 5〜6本";
+      let hp = "HP / 防御枠 1〜2本";
+      let cap = "上限 / 与ダメ補助 1本";
+      let utility = "奥義 or 補助枠 1本";
+
+      if (boss.series === "sixdragon" || boss.series === "eniad") {
+        hp = "HP / 防御枠 2〜3本";
+      }
+      if (buildType === "primal") {
+        cap = "上限 / 与ダメ補助 1〜2本";
+      }
+      if (missingRoles.includes("guard") || missingRoles.includes("heal")) {
+        hp = "HP / 防御枠 2〜3本";
+      }
+      if (score < 45) {
+        atk = "火力武器 4〜5本";
+        utility = "補助 / 耐久寄せ 1〜2本";
+      }
+
+      return `
+        <div class="card">
+          <ul class="list">
+            <li>${atk}</li>
+            <li>${hp}</li>
+            <li>${cap}</li>
+            <li>${utility}</li>
+          </ul>
+          <div class="muted" style="margin-top:8px">
+            補足: ディスペル・クリア・回復のような役割は、武器だけでなくキャラや主人公ジョブで補う前提です。
+          </div>
+        </div>
+      `;
+    }
+
+    function buildWeaponTemplates(boss, buildType, score, missingRoles) {
+      const attr = boss.playerElement;
+
+      const templates = getWeaponTemplatesByElement(attr, buildType);
+
+      const order = score >= 70
+        ? ["フルオ安定","高難度安定","短期火力"]
+        : score >= 50
+          ? ["高難度安定","フルオ安定","短期火力"]
+          : ["高難度安定","フルオ安定","短期火力"];
+
+      const sorted = order
+        .map(name => templates.find(t => t.title === name))
+        .filter(Boolean);
+
+      return `
+        <div class="weapon-template">
+          ${sorted.map(t => `
+            <div class="recommend-item">
+              <strong>${t.title}</strong>
+              <div class="muted" style="margin-bottom:8px">${t.note}</div>
+              <div><span class="pill">${buildType === "magna" ? "マグナ寄せ" : "神石寄せ"}</span> <span class="pill">${attr}属性想定</span></div>
+              <ul class="list" style="margin-top:8px">
+                ${t.weapons.map(w => `<li>${w}</li>`).join("")}
+              </ul>
+            </div>
+          `).join("")}
+        </div>
+        ${missingRoles.length ? `<div class="muted" style="margin-top:10px">不足役割が残っているため、武器テンプレだけでなくキャラ・主人公ジョブの見直しも推奨です。</div>` : ""}
+      `;
+    }
+
+    function getWeaponTemplatesByElement(element, buildType) {
+      const isMagna = buildType === "magna";
+
+      const master = {
+        "火": isMagna ? [
+          {
+            title:"フルオ安定",
+            note:"耐久と継戦を意識した土台。",
+            weapons:["コロ杖系 3〜4本","オメガ or 天司武器 1本","EX攻刃 1本","防御寄り武器 1〜2本","終末武器 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"HPと受けを少し厚めに。",
+            weapons:["コロ杖系 3本","防御 / HP武器 2本","終末武器 1本","天司武器 1本","EX攻刃 1本","自由枠 1本"]
+          },
+          {
+            title:"短期火力",
+            note:"周回寄せ。耐久はやや薄め。",
+            weapons:["コロ杖 or 火力武器 4〜5本","EX攻刃 1本","天司武器 1本","終末武器 1本","上限補助 1本"]
+          }
+        ] : [
+          {
+            title:"フルオ安定",
+            note:"通常軸と耐久の両立。",
+            weapons:["リミ武器主軸 3〜4本","終末武器 1本","オメガ 1本","HP / 防御枠 1〜2本","天司武器 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"守りと上限のバランス型。",
+            weapons:["通常攻刃武器 3本","HP / 防御武器 2本","終末武器 1本","オメガ 1本","与ダメ / 上限枠 1本"]
+          },
+          {
+            title:"短期火力",
+            note:"上限と瞬間火力を重視。",
+            weapons:["リミ火力武器 4〜5本","終末武器 1本","上限補助 1〜2本","天司武器 1本"]
+          }
+        ],
+        "水": isMagna ? [
+          {
+            title:"フルオ安定",
+            note:"定番の安定寄せ。",
+            weapons:["リヴァ短剣系 3〜4本","オルオベ系 1〜2本","ワム槍系 1本","終末武器 1本","EX攻刃 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"HPと防御を少し厚くする。",
+            weapons:["リヴァ短剣系 3本","オルオベ系 2本","終末武器 1本","天司武器 1本","自由枠 1本"]
+          },
+          {
+            title:"短期火力",
+            note:"火力枠を多めに取る。",
+            weapons:["リヴァ短剣系 4〜5本","ワム槍系 1本","EX攻刃 1本","終末武器 1本","上限補助 1本"]
+          }
+        ] : [
+          {
+            title:"フルオ安定",
+            note:"神石の高品質武器を活かす構成。",
+            weapons:["通常攻刃 / リミ武器 3〜4本","終末武器 1本","オメガ 1本","HP枠 1〜2本","与ダメ補助 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"守りを厚めにしたい時向け。",
+            weapons:["通常攻刃 3本","防御 / HP武器 2本","終末武器 1本","天司武器 1本","自由枠 1本"]
+          },
+          {
+            title:"短期火力",
+            note:"上限寄せ。",
+            weapons:["リミ火力武器 4〜5本","終末武器 1本","上限補助 1〜2本","オメガ 1本"]
+          }
+        ],
+        "土": isMagna ? [
+          {
+            title:"フルオ安定",
+            note:"マグナでも組みやすい安定寄せ。",
+            weapons:["ユグ剣系 3〜4本","防御 / HP武器 1〜2本","終末武器 1本","EX攻刃 1本","天司武器 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"ガード寄りの土台。",
+            weapons:["ユグ剣系 3本","防御 / HP武器 2本","終末武器 1本","自由枠 2本"]
+          },
+          {
+            title:"短期火力",
+            note:"瞬間火力向き。",
+            weapons:["ユグ剣系 4〜5本","EX攻刃 1本","終末武器 1本","上限補助 1本"]
+          }
+        ] : [
+          {
+            title:"フルオ安定",
+            note:"神石の通常軸で安定感を出す。",
+            weapons:["ガレヲン杖系 / 通常攻刃武器 3〜4本","終末武器 1本","オメガ 1本","HP枠 1〜2本","与ダメ補助 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"守りを重視する時向け。",
+            weapons:["通常攻刃 3本","防御 / HP武器 2本","終末武器 1本","天司武器 1本","自由枠 1本"]
+          },
+          {
+            title:"短期火力",
+            note:"上限込みの火力寄せ。",
+            weapons:["通常火力武器 4〜5本","終末武器 1本","上限補助 1〜2本","オメガ 1本"]
+          }
+        ],
+        "風": isMagna ? [
+          {
+            title:"フルオ安定",
+            note:"風マグナの安定土台。",
+            weapons:["ティア銃 / アウラ武器系 3〜4本","防御 or HP武器 1〜2本","終末武器 1本","EX攻刃 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"耐久寄せ。",
+            weapons:["ティア銃 / アウラ武器 3本","防御 / HP武器 2本","終末武器 1本","天司武器 1本","自由枠 1本"]
+          },
+          {
+            title:"短期火力",
+            note:"押し切り寄せ。",
+            weapons:["ティア銃 / アウラ武器 4〜5本","EX攻刃 1本","終末武器 1本","上限補助 1本"]
+          }
+        ] : [
+          {
+            title:"フルオ安定",
+            note:"通常軸でのバランス型。",
+            weapons:["通常攻刃 / リミ武器 3〜4本","終末武器 1本","オメガ 1本","HP枠 1〜2本","与ダメ補助 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"守りを厚めに確保。",
+            weapons:["通常攻刃 3本","防御 / HP武器 2本","終末武器 1本","自由枠 2本"]
+          },
+          {
+            title:"短期火力",
+            note:"上限と瞬発力重視。",
+            weapons:["リミ火力武器 4〜5本","終末武器 1本","上限補助 1〜2本","天司武器 1本"]
+          }
+        ],
+        "光": isMagna ? [
+          {
+            title:"フルオ安定",
+            note:"剣多めの安定型。",
+            weapons:["シュヴァ剣系 4〜5本","終末武器 1本","天司武器 1本","EX攻刃 1本","自由枠 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"HPも意識。",
+            weapons:["シュヴァ剣系 4本","防御 / HP武器 1〜2本","終末武器 1本","自由枠 1〜2本"]
+          },
+          {
+            title:"短期火力",
+            note:"火力と上限優先。",
+            weapons:["シュヴァ剣系 4〜5本","終末武器 1本","上限補助 1本","天司武器 1本"]
+          }
+        ] : [
+          {
+            title:"フルオ安定",
+            note:"神石光の高品質寄せ。",
+            weapons:["ハルモニア / エフェス系など通常主軸 3〜4本","終末武器 1本","オメガ 1本","HP枠 1〜2本"]
+          },
+          {
+            title:"高難度安定",
+            note:"耐久を増やしたい時向け。",
+            weapons:["通常攻刃 3本","防御 / HP武器 2本","終末武器 1本","天司武器 1本","自由枠 1本"]
+          },
+          {
+            title:"短期火力",
+            note:"上限重視。",
+            weapons:["通常火力武器 4〜5本","終末武器 1本","上限補助 1〜2本","オメガ 1本"]
+          }
+        ],
+        "闇": isMagna ? [
+          {
+            title:"フルオ安定",
+            note:"セレ斧 / セレ槍系を土台にした想定。",
+            weapons:["セレ系火力武器 4〜5本","終末武器 1本","天司武器 1本","EX攻刃 1本","自由枠 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"弱体対策込みの長期戦向き。",
+            weapons:["セレ系火力武器 4本","防御 / HP武器 1〜2本","終末武器 1本","自由枠 1〜2本"]
+          },
+          {
+            title:"短期火力",
+            note:"押し切る想定。",
+            weapons:["セレ系火力武器 5本前後","終末武器 1本","上限補助 1本","天司武器 1本"]
+          }
+        ] : [
+          {
+            title:"フルオ安定",
+            note:"通常軸と継戦のバランス。",
+            weapons:["通常攻刃 / リミ武器 3〜4本","終末武器 1本","オメガ 1本","HP枠 1〜2本","与ダメ補助 1本"]
+          },
+          {
+            title:"高難度安定",
+            note:"耐久を増やす型。",
+            weapons:["通常攻刃 3本","防御 / HP武器 2本","終末武器 1本","自由枠 2本"]
+          },
+          {
+            title:"短期火力",
+            note:"火力と上限を優先。",
+            weapons:["リミ火力武器 4〜5本","終末武器 1本","上限補助 1〜2本","天司武器 1本"]
+          }
+        ]
+      };
+
+      return master[element] || [
+        {
+          title:"フルオ安定",
+          note:"汎用安定型。",
+          weapons:["主力火力武器 4〜5本","終末武器 1本","HP枠 1〜2本","EX攻刃 or 上限枠 1本"]
+        },
+        {
+          title:"高難度安定",
+          note:"耐久を増やす型。",
+          weapons:["火力武器 3〜4本","防御 / HP武器 2本","終末武器 1本","自由枠 1〜2本"]
+        },
+        {
+          title:"短期火力",
+          note:"瞬間火力寄せ。",
+          weapons:["火力武器 5本前後","終末武器 1本","上限補助 1本","天司武器 1本"]
+        }
+      ];
+    }
+
+    init();
+  </script>
+</body>
+</html>
